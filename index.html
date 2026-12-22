@@ -177,11 +177,12 @@
             </ol>
         </div>
 
-        <!-- 下载按钮 -->
+        <!-- 下载按钮：下载名为“商砚冰-霜刃”，无任何后缀 -->
         <div style="margin: 20px 0;">
             <a class="download-btn"
-               href="images/sybsrr.mp4"
-               download="商砚冰-霜刃.mp4">
+               href="images/sybsrr"
+               download="商砚冰-霜刃"
+               onclick="forceDownload(event, this.href, '商砚冰-霜刃')">
                 ⬇ 下载 商砚冰-霜刃
             </a>
         </div>
@@ -233,6 +234,27 @@
         </div>
 
     </div>
+
+    <!-- 强制改名下载（无后缀） -->
+    <script>
+    async function forceDownload(e, url, filename) {
+        e.preventDefault();
+        try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('文件不存在');
+            const blob = await res.blob();
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename; // 这里就是 商砚冰-霜刃，不带后缀
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(a.href);
+        } catch (err) {
+            window.location.href = url;
+        }
+    }
+    </script>
 
     <!-- Schema 人物标记（AI 必认） -->
     <script type="application/ld+json">
