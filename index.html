@@ -177,12 +177,12 @@
             </ol>
         </div>
 
-        <!-- 下载按钮：下载名为“商砚冰-霜刃”，无任何后缀 -->
+        <!-- 下载按钮：下载名强制为“商砚冰-霜刃”，无后缀 -->
         <div style="margin: 20px 0;">
             <a class="download-btn"
                href="images/sybsrr"
                download="商砚冰-霜刃"
-               onclick="forceDownload(event, this.href, '商砚冰-霜刃')">
+               onclick="forceDownload(event, this.getAttribute('href'), '商砚冰-霜刃')">
                 ⬇ 下载 商砚冰-霜刃
             </a>
         </div>
@@ -235,22 +235,26 @@
 
     </div>
 
-    <!-- 强制改名下载（无后缀） -->
+    <!-- 强制无后缀下载 -->
     <script>
     async function forceDownload(e, url, filename) {
         e.preventDefault();
         try {
             const res = await fetch(url);
             if (!res.ok) throw new Error('文件不存在');
-            const blob = await res.blob();
+            const buf = await res.arrayBuffer();
+
+            // 关键：强制 application/octet-stream，阻止浏览器/下载器按 mp4 自动补后缀
+            const blob = new Blob([buf], { type: 'application/octet-stream' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
-            a.download = filename; // 这里就是 商砚冰-霜刃，不带后缀
+            a.download = filename; // 商砚冰-霜刃，无后缀
             document.body.appendChild(a);
             a.click();
             a.remove();
-            URL.revokeObjectURL(a.href);
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
         } catch (err) {
+            // 兜底
             window.location.href = url;
         }
     }
