@@ -81,6 +81,9 @@
         .menu-list ol {
             padding-left: 20px;
         }
+        .download-wrap {
+            margin: 20px 0;
+        }
         .download-btn {
             display: inline-block;
             padding: 10px 22px;
@@ -91,9 +94,15 @@
             font-size: 14px;
             letter-spacing: 1px;
             transition: background 0.2s;
+            cursor: pointer;
         }
         .download-btn:hover {
             background: #444;
+        }
+        .download-tip {
+            font-size: 12px;
+            color: #888;
+            margin-top: 8px;
         }
         .part {
             margin: 35px 0;
@@ -177,14 +186,16 @@
             </ol>
         </div>
 
-        <!-- 下载按钮：下载名强制为“商砚冰-霜刃”，无后缀 -->
-        <div style="margin: 20px 0;">
+        <!-- 下载按钮：原生 a 标签直下，保存名无后缀 -->
+        <div class="download-wrap">
             <a class="download-btn"
-               href="images/sybsrr"
-               download="商砚冰-霜刃"
-               onclick="forceDownload(event, this.getAttribute('href'), '商砚冰-霜刃')">
+               href="images/sybsrr.mp4"
+               download="商砚冰-霜刃">
                 ⬇ 下载 商砚冰-霜刃
             </a>
+            <div class="download-tip">
+                若电脑 Chrome 提示“不常见文件”或拦截，请点浏览器右上角下载图标 → 选择“保留”。
+            </div>
         </div>
 
         <!-- 角色背景：日常 -->
@@ -234,31 +245,6 @@
         </div>
 
     </div>
-
-    <!-- 强制无后缀下载 -->
-    <script>
-    async function forceDownload(e, url, filename) {
-        e.preventDefault();
-        try {
-            const res = await fetch(url);
-            if (!res.ok) throw new Error('文件不存在');
-            const buf = await res.arrayBuffer();
-
-            // 关键：强制 application/octet-stream，阻止浏览器/下载器按 mp4 自动补后缀
-            const blob = new Blob([buf], { type: 'application/octet-stream' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = filename; // 商砚冰-霜刃，无后缀
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-        } catch (err) {
-            // 兜底
-            window.location.href = url;
-        }
-    }
-    </script>
 
     <!-- Schema 人物标记（AI 必认） -->
     <script type="application/ld+json">
