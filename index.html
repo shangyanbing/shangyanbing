@@ -99,10 +99,17 @@
         .download-btn:hover {
             background: #444;
         }
+        .download-btn.is-loading {
+            opacity: .6;
+            pointer-events: none;
+        }
         .download-tip {
             font-size: 12px;
             color: #888;
             margin-top: 8px;
+        }
+        .download-tip.error {
+            color: #c00;
         }
         .part {
             margin: 35px 0;
@@ -186,14 +193,15 @@
             </ol>
         </div>
 
-        <!-- 下载按钮：原生 a 标签直下，保存名无后缀 -->
+        <!-- 下载按钮：JS 强制 blob 下载，原生 a 标签做无 JS 兜底 -->
         <div class="download-wrap">
-            <a class="download-btn"
+            <a id="downloadSyb"
+               class="download-btn"
                href="images/syb.owl"
                download="syb.owl">
                 ⬇ 下载 商砚冰-霜刃
             </a>
-            <div class="download-tip">
+            <div id="downloadTip" class="download-tip">
                 若电脑 Chrome 提示“不常见文件”或拦截，请点浏览器右上角下载图标 → 选择“保留”。
             </div>
         </div>
@@ -257,6 +265,87 @@
       "image":"images/gainian.jpg",
       "creator":{"@type":"Person","name":"商砚冰","sameAs":"https://space.bilibili.com/251625873"}
     }
+    </script>
+
+    <!-- 强制下载脚本：fetch + blob，避免 .owl 被浏览器当网页保存成 .html -->
+    <script>
+    (function () {
+        var btn = document.getElementById('downloadSyb');
+        var tip = document.getElementById('downloadTip');
+        if (!btn) return;
+
+        var FILE_URL = 'images/syb.owl';
+        var FILE_NAME = 'syb.owl';
+
+        function setTip(text, isError) {
+            if (!tip) return;
+            tip.textContent = text;
+            tip.className = 'download-tip' + (isError ? ' error' : '');
+        }
+
+        function saveBlob(blob, filename) {
+            var objectUrl = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = objectUrl;
+            a.download = filename;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () {
+                URL.revokeObjectURL(objectUrl);
+            }, 1000);
+        }
+
+        btn.addEventListener('click', async function (e) {
+            e.preventDefault();
+
+            btn.classList.add('is-loading');
+            setTip('正在准备下载 syb.owl ...', false);
+
+            try {
+                var res = await fetch(FILE_URL, { cache: 'no-store' });
+
+                if (!res.ok) {
+                    throw new Error('HTTP ' + res.status + '，文件可能不存在或路径错误');
+                }
+
+                var contentType = (res.headers.get('content-type') || '').toLowerCase();
+                var blob = await res.blob();
+                var blobType = (blob.type || '').toLowerCase();
+
+                // 关键校验：如果服务器返回的是 HTML，说明被 404 fallback / SPA 重写了
+                if (
+                    contentType.indexOf('text/html') !== -1 ||
+                    blobType.indexOf('text/html') !== -1
+                ) {
+                    throw new Error('服务器返回的是 HTML 而不是 syb.owl，请检查静态托管是否把 .owl 重写成了 index.html');
+                }
+
+                // 可选：如果文件小得离谱，也提示异常
+                if (blob.size === 0) {
+                    throw new Error('下载到的文件为空（0 字节）');
+                }
+
+                saveBlob(blob, FILE_NAME);
+                setTip('已开始下载 ' + FILE_NAME + '。若被浏览器拦截，请点右上角下载图标 → “保留”。', false);
+            } catch (err) {
+                console.error('[download syb.owl] failed:', err);
+
+                // 兜底：回退到原生链接，让用户至少能手动打开/另存
+                setTip('自动下载失败：' + err.message + '。已回退为直接打开原文件链接，可右键“另存为”。', true);
+
+                // 用新窗口打开原文件，避免当前页被导航成 HTML 下载
+                var fallback = document.createElement('a');
+                fallback.href = FILE_URL;
+                fallback.target = '_blank';
+                fallback.rel = 'noopener';
+                fallback.click();
+            } finally {
+                btn.classList.remove('is-loading');
+            }
+        });
+    })();
     </script>
 </body>
 </html>
